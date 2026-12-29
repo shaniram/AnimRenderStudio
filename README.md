@@ -1,38 +1,35 @@
-# AnimRender Studio (Android)
+# AnimRender Studio
 
-Fast, smooth, hardware-accelerated Android app to render **HTML5** (`.html`) and **Python** (`.py` via Chaquopy with NumPy, Pillow, Matplotlib) animations into **MP4** and **MKV** videos—with optional **audio tracks**, **visual files** (script assets or direct video overlays), and one-tap **Download to Device**.
+A fast, hardware-accelerated Android app for rendering **HTML5 (`.html`)** and **Python (`.py`)** animation files into **MP4** and **MKV** videos directly on your phone—complete with audio mixing, visual asset overlays (`.png`, `.jpg`, `.webp`, `.mp4`, `.json`), live preview, and one-tap device downloads.
 
-## Why It Renders Very Fast
-1. **Zero-Disk-I/O Raw Frame Piping**: Streams raw RGBA frames directly over a local Unix named pipe (`FastFramePipe`) into FFmpeg—eliminating thousands of slow PNG disk writes.
-2. **Hardware MediaCodec Encoding**: Uses `h264_mediacodec` on your phone's hardware video encoder by default (with an instant `libx264 -preset ultrafast` fallback).
-3. **Deterministic HTML5 Fast-Forward Clock**: Overrides `requestAnimationFrame`, `performance.now()`, `Date.now()`, and CSS animations so WebView steps frames as fast as the GPU renders them instead of waiting for real-time playback.
-4. **Parallel Multi-Core Python Rendering**: Prefetches Python frames across CPU cores with `ThreadPoolExecutor` while the hardware encoder encodes simultaneously.
-5. **Glitch-Free Background Service**: Heavy rendering runs off the UI thread inside `RenderForegroundService` with a `WakeLock`, keeping the Material 3 Compose UI locked at 60/120 FPS.
+[[https://img.shields.io/badge/Download-Latest%20APK-38BDF8?style=for-the-badge&logo=android&logoColor=white]](https://github.com/shaniram/AnimRenderStudio/releases/latest)
 
-## How to Build the APK
+## Features
 
-### Option A: Build an APK Directly from Your Phone (No PC Needed — GitHub Actions)
-1. Create a free GitHub repository and upload the contents of this `AnimRenderStudio` folder.
-2. Open the **Actions** tab on GitHub and run **Build Android APK** (already configured in `.github/workflows/build-apk.yml`).
-3. Wait ~4 minutes, then download the **`AnimRenderStudio-debug-apk`** artifact and install `app-debug.apk` on your Android device.
+- **HTML5 & Python Animation Engines:** Render HTML5 Canvas/CSS/SVG/JS animations (with deterministic virtual-clock stepping) or Python 3.11 scripts powered by embedded NumPy, Pillow, and Matplotlib (Chaquopy).
+- **Hardware-Accelerated Fast Rendering:** Uses Android's native `MediaCodec` (`Surface` input) + `MediaMuxer` for fast H.264 hardware encoding and instant FFmpeg stream-copy muxing.
+- **MP4 & MKV Export:** Supports Shorts (`1080×1920`, `720×1280`), Landscape (`1920×1080`, `1280×720`), and Square (`1080×1080`) at 24, 30, or 60 FPS for up to **10 minutes**.
+- **Visual Files & Overlays:** Attach PNG, JPG, WebP, MP4, or JSON (Lottie/scene data) files as script assets or direct on-canvas overlays.
+- **Audio Track Mixing:** Add MP3, WAV, AAC, or M4A audio with volume control, fade-out, and loop-to-fit.
+- **Live Preview & Built-in Player:** Preview HTML animations live or scrub Python frames before rendering, then watch, share, or download finished videos directly to `Downloads/AnimRenderStudio`.
+- **Smooth Material 3 Dark UI:** Background Foreground Service rendering keeps the UI responsive and prevents OS interruptions.
 
-### Option B: Build Locally in Android Studio
-1. Open the `AnimRenderStudio` folder in **Android Studio Ladybug (2024.2+)** with **JDK 17** and **Python 3.11** installed.
-2. Let Gradle sync (downloads Compose, Media3, Chaquopy 17.2.0 wheels, and 16KB-compliant FFmpeg-Kit 6.1.5).
-3. Connect your Android device (API 26+) and click **Run** or **Build → Build APK(s)**.
+## Screenshots
 
-## Writing Fast Python Animation Scripts
-Define a `render_frame` function returning a NumPy RGB/RGBA array or `PIL.Image` (standard Matplotlib `FuncAnimation` is also supported):
+<p align="center">
+  <img src="screenshots/studio.jpg" width="240" alt="Studio Screen" />
+  <img src="screenshots/preview.jpg" width="240" alt="Live Preview" />
+  <img src="screenshots/renders.jpg" width="240" alt="Renders Library" />
+</p>
 
-```python
-import numpy as np
+## Download & Install
 
-def render_frame(frame_idx, total_frames, width, height, assets):
-    # `assets` maps any uploaded visual filename -> absolute path
-    t = frame_idx / max(1, total_frames)
-    frame = np.zeros((height, width, 4), dtype=np.uint8)
-    frame[..., 0] = int(255 * t)
-    frame[..., 2] = 200
-    frame[..., 3] = 255
-    return frame
-```
+1. Open the **[Latest Release](https://github.com/shaniram/AnimRenderStudio/releases/latest)** page.
+2. Download the **`.apk`** file under **Assets**.
+3. Tap the downloaded APK on your Android device (Android 8.0 / API 26+) and allow **Install unknown apps** if prompted.
+
+## Tech Stack
+
+- **UI:** Kotlin, Jetpack Compose, Material 3
+- **Python Runtime:** Chaquopy 17.2.0 (Python 3.11 + NumPy, Pillow, Matplotlib)
+- **Video & Audio:** Android `MediaCodec` / `MediaMuxer`, FFmpeg-Kit (16KB-compliant), Media3 ExoPlayer
