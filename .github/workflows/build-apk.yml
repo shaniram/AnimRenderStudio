@@ -32,11 +32,21 @@ jobs:
         run: |
           if [ -z "$(find . -maxdepth 3 -name 'settings.gradle.kts' | head -n 1)" ]; then
             ZIP_FILE=$(find . -maxdepth 2 -name '*.zip' | head -n 1)
-            echo "Unzipping $ZIP_FILE..."
             unzip -q -o "$ZIP_FILE" -d extracted_project
           fi
           PROJ_DIR=$(dirname "$(find . -name 'settings.gradle.kts' | head -n 1)")
-          echo "Building Android APK in: $PROJ_DIR"
+          python3 - "$PROJ_DIR" << 'PYEOF'
+          import re, sys
+          from pathlib import Path
+          root = Path(sys.argv[1])
+          f = root / "app/src/main/java/com/animrender/studio/engine/VideoEncoderEngine.kt"
+          f.write_text(re.sub(r'""(\$.*?)""', r'"\"\1\""', f.read_text()))
+          h = root / "app/src/main/java/com/animrender/studio/engine/HtmlRenderEngine.kt"
+          htxt = h.read_text()
+          htxt = htxt.replace('"${it.value}\n$VIRTUAL_CLOCK_SHIM"', '"${it.value}\\n$VIRTUAL_CLOCK_SHIM"')
+          htxt = htxt.replace('"$VIRTUAL_CLOCK_SHIM\n$html"', '"$VIRTUAL_CLOCK_SHIM\\n$html"')
+          h.write_text(htxt)
+          PYEOF
           cd "$PROJ_DIR"
           gradle assembleDebug --no-daemon --max-workers=2
 
